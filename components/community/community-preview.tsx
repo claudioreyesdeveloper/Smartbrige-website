@@ -28,7 +28,7 @@ function nameFor(id: string) {
   return FEATURE_STORIES.find((story) => story.slug === id)?.title || id
 }
 
-export function CommunityPreview() {
+export function CommunityPreview({ hideWhenEmpty = false }: { hideWhenEmpty?: boolean } = {}) {
   const [items, setItems] = useState<PreviewItem[]>([])
 
   useEffect(() => {
@@ -58,6 +58,7 @@ export function CommunityPreview() {
   )
 
   if (featured.length === 0) {
+    if (hideWhenEmpty) return null
     return (
       <div className="rounded-[1.6rem] border border-white/10 bg-white/[.04] p-7 text-white">
         <MessageSquareText size={26} className="text-[#c9f46a]" />

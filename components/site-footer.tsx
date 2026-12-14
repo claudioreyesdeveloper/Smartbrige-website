@@ -4,9 +4,11 @@ import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { ArrowUpRight } from "lucide-react"
 import { SITE } from "@/lib/site"
+import { StudioFooter } from "@/components/studio/chrome"
 
 export function SiteFooter() {
   const pathname = usePathname()
+  if (pathname === "/") return <StudioFooter />
   if (pathname === "/jam-player/app") return null
 
   return (

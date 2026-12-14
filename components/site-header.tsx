@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation"
 import { useEffect, useState } from "react"
 import { ArrowUpRight, Menu, X } from "lucide-react"
 import { SITE } from "@/lib/site"
+import { StudioHeader } from "@/components/studio/chrome"
 
 const NAV = [
   { href: "/", label: "Shape SmartBridge" },
@@ -33,6 +34,8 @@ export function SiteHeader() {
     window.addEventListener("keydown", closeOnEscape)
     return () => window.removeEventListener("keydown", closeOnEscape)
   }, [open])
+
+  if (pathname === "/") return <StudioHeader />
 
   if (isJamPlayerApp) {
     return (
