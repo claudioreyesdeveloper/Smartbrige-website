@@ -1,139 +1,135 @@
-"use client"
+import { Download, Youtube } from "lucide-react"
+import { SITE } from "@/lib/site"
 
-import { useEffect, useRef, useState } from "react"
-import {
-  AudioLines, BookOpen, CirclePlay, Download, Maximize2,
-  MicVocal, MonitorSpeaker, Music2, Piano, Play, X, Youtube,
-} from "lucide-react"
-import { KEYBOARDS, SITE, VIDEO_LIBRARY } from "@/lib/site"
-import { Listen } from "./listen"
-import { ArrangerPreview, Community } from "./studio-notes"
+// The recordings predate the new guided workflow. Each caption describes
+// what is actually heard or shown at that point in the original session.
+type Clip = { id: string; caption: string; start?: number; image?: string }
+const superGroove = { id: "iH_3ZFzr1ik", start: 35, caption: "Finding the SuperGroove style" }
+const superFunk = { id: "yHg5hfcN97g", caption: "Hear Super Funk on YouTube" }
 
-type Video = { youtubeId: string; title: string; start?: number }
-type Media = { image: string; title: string } | Video
-const processVideo = { youtubeId: "ctLWs9sFJMM", title: "Making Rumba Flamenco", start: 42 }
-const songs = [
-  { title: "Rumba Flamenco", youtubeId: "P_iXbDO85mk", image: "rumba", style: "Flamenco" },
-  { title: "Super Funk", youtubeId: "yHg5hfcN97g", image: "funk", style: "Funk" },
-  { title: "Wrangler Rocker", youtubeId: "cFPhbApshQs", image: "rock", style: "Rock" },
+// Classic Funk in SmartBridge Desktop's CompositionTemplateCatalogue.
+const form = [
+  ["Intro", 4], ["Groove A", 16], ["Hook", 8], ["Groove B", 16],
+  ["Breakdown", 8], ["Solo", 16], ["Hook return", 8], ["Outro", 4],
+] as const
+
+type Feature = {
+  photo: string
+  label: string
+  title: string
+  accent: string
+  copy: string
+  clip: Clip
+  related?: Clip
+}
+
+const arranging: Feature[] = [
+  {
+    label: "Arranger", photo: "flamenco",
+    title: "Give the singer",
+    accent: "some space.",
+    copy: "Record the Yamaha style sections you need. The Song wizard reuses matching passages when the chords repeat. Lower the energy under the vocal, bring the band back for the chorus and place a fill on the exact bar you choose.",
+    clip: { id: "P_iXbDO85mk", image: "rumba.jpg", caption: "Hear the finished Rumba Flamenco" },
+    related: { id: "ctLWs9sFJMM", start: 42, caption: "How the backing changes under the vocal" },
+  },
+  {
+    label: "Band & MegaVoice", photo: "rhythm",
+    title: "A second verse with",
+    accent: "a different feel.",
+    copy: "Freeze the bass line you like while you try a different guitar rhythm over a few bars. SmartBridge checks which techniques your Yamaha voice can play and suggests alternatives for details like slap and pop on bass.",
+    clip: { id: "3sdlCinzr-w", image: "band.webp", start: 1166, caption: "Choosing articulations for a Yamaha voice" },
+    related: { id: "4CBxXFReUNU", start: 662, caption: "Comparing drum fills" },
+  },
+  {
+    label: "Guided melody", photo: "songwriter",
+    title: "Build a chorus from",
+    accent: "a two-bar hook.",
+    copy: "Play a short motif or take a phrase from a MIDI file. Develop it across the verse, pre-chorus and chorus. Audition up to three takes with the band, keep the opening you like and try another ending.",
+    clip: { id: "xYyOHHWvj-M", image: "motif.webp", start: 334, caption: "A motif and its answer in a Latin song" },
+    related: { id: "CZwvmuexGHQ", start: 58, caption: "Shaping a guitar phrase in the piano roll" },
+  },
 ]
-const steps = [
+
+const twoLeads = {
+  label: "Vocal & instrumental versions",
+  title: "One song,",
+  accent: "two leads.",
+  copy: "Give the melody to a singer in one version and a saxophonist in another. Set the singer’s range and check where the phrase needs a breath. Each version keeps its own takes and instrument settings.",
+  clip: { id: "kilRowWmPP0", start: 748, caption: "From an instrumental phrase to a vocal line" },
+} satisfies Omit<Feature, "photo">
+
+const production: Feature[] = [
   {
-    label: "Start with chords", icon: Piano, slug: "song-and-chords",
-    body: "Play a progression, import a ChordPro chart or pick a song from the library. Loop a verse and try different Yamaha styles over the same changes.",
-    image: "27_jam_player_song_chords", screen: "Jam Player showing the song sections and chord grid",
-    video: VIDEO_LIBRARY.jamPlayerShowcase,
+    label: "Ensembles & backing vocals", photo: "horns",
+    title: "Let the horns",
+    accent: "answer the lead.",
+    copy: "Start with saxes for Classic Funk or strings for a Pop Ballad. Build harmony around the melody and let the ensemble answer between phrases. Bring in the backing singers only when the hook returns, or choose individual notes to harmonize.",
+    clip: { id: "LN3JklYfcrY", image: "brass.webp", start: 339, caption: "Turning one trumpet line into a brass section" },
+    related: { id: "azqq3VBnTQw", start: 806, caption: "Stacking voices in Synthesizer V" },
   },
   {
-    label: "Build the groove", icon: AudioLines, slug: "performance-library",
-    body: "Audition a new bass line against the drums. Bring in a guitar part that follows the chords, then compare how the two instruments play together.",
-    image: "29_bass_performance", screen: "Bass Performance library with a list of playable phrases",
-    video: { youtubeId: "3sdlCinzr-w", title: "Matching guitar and bass with MegaVoice", start: 977 },
-  },
-  {
-    label: "Write a solo", icon: Music2, slug: "phrase-riff-editor",
-    body: "Choose a phrase and open the piano roll. Stretch the last note, add a bend or make room for a short lick before the chorus.",
-    image: "38_piano_roll_editor", screen: "Piano Roll Editor showing MIDI notes and velocity",
-    video: VIDEO_LIBRARY.soloPhrases80s,
-  },
-  {
-    label: "Add voices and horns", icon: MicVocal, slug: "harmony-orchestration",
-    body: "Turn a trumpet line into a brass section or build backing vocals around your lead. Send the vocal parts to Synthesizer V with the same chords and timing.",
-    image: "39_brass_harmonizer", screen: "Brass Harmonizer with separate parts for the ensemble",
-    video: { ...VIDEO_LIBRARY.brassStringsSynthV, start: 339 },
-  },
-  {
-    label: "Finish in Cubase", icon: MonitorSpeaker, slug: "yamaha-cubase",
-    body: "Drag the MIDI parts into Cubase. Sync track names with the voices on your Yamaha, save the mix and recall it when you come back to the song.",
-    image: "24_genos_mixer_v15", screen: "Genos Mixer showing the Yamaha channels and voice assignments",
-    video: { ...VIDEO_LIBRARY.cubase, start: 395 },
+    label: "Cubase & MIDI", photo: "console",
+    title: "Take the whole song",
+    accent: "into Cubase.",
+    copy: "Drag the full arrangement into Cubase as editable MIDI, with the tracks in order. If you only need the chorus, drag that section’s performance or its chords separately. Send vocal MIDI with saved lyrics to Synthesizer V.",
+    clip: { id: "gFQmxucBSio", image: "cubase.webp", start: 395, caption: "Matching Cubase track names to Genos voices" },
   },
 ]
 
-function Viewer({ item, close }: { item: Media; close: () => void }) {
-  const ref = useRef<HTMLDialogElement>(null)
-  useEffect(() => {
-    const dialog = ref.current!
-    const returnTo = document.activeElement
-    const previous = document.body.style.overflow
-    document.body.style.overflow = "hidden"
-    dialog.showModal()
-    return () => {
-      dialog.close()
-      document.body.style.overflow = previous
-      if (returnTo instanceof HTMLElement) returnTo.focus({ preventScroll: true })
-    }
-  }, [])
-
-  const start = "start" in item && item.start ? item.start : 0
+function ClipLink({ clip, hero = false }: { clip: Clip; hero?: boolean }) {
+  const { id, start, caption, image } = clip
+  const time = start && Math.floor(start / 60) + ":" + String(start % 60).padStart(2, "0")
+  const href = "https://www.youtube.com/watch?v=" + id + (start ? "&t=" + start + "s" : "")
+  const style = hero ? "sb-btn sb-primary" : image ? "sb-clip" : "sb-reference"
   return (
-    <dialog className="sb-viewer" aria-label={item.title} ref={ref}
-      onCancel={event => { event.preventDefault(); close() }}
-      onClick={event => { if (event.target === event.currentTarget) close() }}>
-      <div>
-        <div className="sb-view-head">
-          <strong>{item.title}</strong>
-          <button aria-label="Close viewer" onClick={close}><X size={23}/></button>
-        </div>
-        {"youtubeId" in item ? (
-          <>
-            <iframe title={item.title} allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
-              allowFullScreen referrerPolicy="strict-origin-when-cross-origin"
-              src={"https://www.youtube-nocookie.com/embed/" + item.youtubeId + "?rel=0&autoplay=1&start=" + start} />
-            <a className="sb-link" target="_blank" rel="noopener noreferrer"
-              href={"https://www.youtube.com/watch?v=" + item.youtubeId + (start ? "&t=" + start + "s" : "")}>
-              <Youtube size={20} /> Open on YouTube
-            </a>
-          </>
-        ) : <img alt={item.title} src={item.image}/>}
-      </div>
-    </dialog>
+    <a className={style} href={href} target="_blank" rel="noopener noreferrer"
+      aria-label={caption + (time ? " at " + time : "") + (hero ? "" : " on YouTube")}>
+      {image && (
+        <span className="sb-still">
+          <img src={"/studio/" + image} alt="" width={image === "rumba.jpg" ? 480 : 920} height={image === "rumba.jpg" ? 360 : 518} loading="lazy" decoding="async" />
+        </span>
+      )}
+      <span className="sb-caption">
+        <Youtube size={hero ? 20 : 19} aria-hidden="true" />
+        <span>{caption}</span>
+        {time && <span className="sb-timestamp">{time}</span>}
+      </span>
+    </a>
   )
 }
 
-function Workflow({ show }: { show: (item: Media) => void }) {
-  const [selected, setSelected] = useState(0)
-  const current = steps[selected]
-  const image = "/images/desktop-v15/" + current.image + ".png"
+function TemplateStory() {
+  const bars = form.reduce((total, [, count]) => total + count, 0)
   return (
-    <section className="sb-block sb-work" id="workflow" aria-labelledby="sb-work-title">
+    <section className="sb-featured" aria-labelledby="template-title">
       <div className="sb-wrap">
-        <p className="sb-tag">How it works</p>
-        <div className="sb-heading">
-          <h2 id="sb-work-title">From the first chord <em>to Cubase.</em></h2>
-          <a className="sb-link" href="/manual"><BookOpen size={18}/> Desktop manual</a>
+        <div className="sb-edition">
+          <p className="sb-tag">Latest desktop features</p>
+          <p>In development · The videos show earlier SmartBridge sessions.</p>
         </div>
-        <div className="sb-process">
-          <div className="sb-steps">
-            {steps.map(({ label, icon: Icon }, index) => (
-              <div key={label} data-chosen={index === selected}>
-                <h3>
-                  <button aria-pressed={index === selected} aria-controls="sb-screen"
-                    onClick={() => setSelected(index)}>
-                    <Icon size={22} />{label}
-                  </button>
-                </h3>
-                {index === selected && (
-                  <div className="sb-step-body">
-                    <p>{current.body}</p>
-                    <div className="sb-step-links">
-                      <button className="sb-link" onClick={() => show(current.video)}>
-                        <CirclePlay size={18}/>Watch demo
-                      </button>
-                      <a className="sb-link" href={"/explore/" + current.slug}>Feature details</a>
-                    </div>
-                  </div>
-                )}
-              </div>
-            ))}
+        <div className="sb-intemplate">
+          <div>
+            <p className="sb-label">Template Studio</p>
+            <h2 id="template-title">Start with one of <em>70 song templates.</em></h2>
+            <p className="sb-copy">Search by song or artist to find a Yamaha style. Each template sets out the sections, tempo and feel. SmartBridge suggests chord progressions from your library that fit the groove.</p>
+            <ClipLink clip={superGroove} />
           </div>
-          <figure id="sb-screen" aria-live="polite">
-            <button type="button" className="sb-screen" aria-label={"Enlarge " + current.screen}
-              onClick={() => show({ image, title: current.screen })}>
-              <img src={image} alt={current.screen} key={image} loading="lazy" decoding="async" />
-              <span><Maximize2 size={18}/></span>
-            </button>
-            <figcaption>{current.screen}</figcaption>
+          <figure className="sb-chart">
+            <figcaption>
+              <strong>Classic Funk</strong>
+              <span>105 BPM &nbsp;·&nbsp; 4/4 &nbsp;·&nbsp; {bars} bars</span>
+            </figcaption>
+            <ol>
+              {form.map(([label, count]) => (
+                <li key={label}>
+                  <span>{label}</span>
+                  <span className="sb-measures" aria-hidden="true">
+                    {Array.from({ length: count / 4 }, (_, n) => <i key={n}/>)}
+                  </span>
+                  <span>{count} bars</span>
+                </li>
+              ))}
+            </ol>
           </figure>
         </div>
       </div>
@@ -141,43 +137,25 @@ function Workflow({ show }: { show: (item: Media) => void }) {
   )
 }
 
-function Recordings({ play }: { play: (video: Video) => void }) {
+function FeatureStory({ feature }: { feature: Feature }) {
+  const { label, title, accent, copy, clip, related, photo } = feature
   return (
-    <section className="sb-block sb-records" id="songs" aria-labelledby="sb-song-title">
-      <div className="sb-wrap">
-        <p className="sb-tag">Made with SmartBridge</p>
-        <div className="sb-heading">
-          <h2 id="sb-song-title">Hear the <em>finished songs.</em></h2>
-          <a className="sb-link" href="https://www.youtube.com/@claudio-reyes/videos">
-            <Youtube size={21} /> All videos
-          </a>
-        </div>
-        <div className="sb-releases">
-          {songs.map(song => (
-            <button key={song.youtubeId} aria-label={"Play " + song.title}
-              onClick={() => play({ title: song.title, youtubeId: song.youtubeId })}>
-              <span className="sb-cover">
-                <img alt="" src={"/studio/" + song.image + ".jpg"} loading="lazy" width="480" height="360" />
-                <span><Play size={19} fill="currentColor" /></span>
-              </span>
-              <strong>{song.title}</strong>
-              <span>{song.style}</span>
-            </button>
-          ))}
-        </div>
-        <div className="sb-behind">
-          <p>In <strong>Rumba Flamenco</strong>, Claudio switches from Main B to the quieter Main A to leave room for the singer. Hear the change in the original session.</p>
-          <button className="sb-link" onClick={() => play(processVideo)}>
-            <CirclePlay size={21} /> Watch the making of Rumba Flamenco
-          </button>
+    <section className="sb-story">
+      <div className="sb-description">
+        <p className="sb-label">{label}</p>
+        <h2>{title} <em>{accent}</em></h2>
+        <p className="sb-copy">{copy}</p>
+        <div className="sb-clips">
+          <ClipLink clip={clip} />
+          {related && <ClipLink clip={related} />}
         </div>
       </div>
+      <img className="sb-scene" src={"/studio/" + photo + ".webp"} alt="" width="1280" height="853" loading="lazy" decoding="async" />
     </section>
   )
 }
 
 export function StudioHome() {
-  const [media, setMedia] = useState<Media | null>(null)
   return (
     <div className="sb sb-home">
       <section id="overview" className="sb-hero" tabIndex={-1} aria-labelledby="sb-title">
@@ -186,39 +164,35 @@ export function StudioHome() {
           <div className="sb-intro">
             <p className="sb-tag">Songwriting for Yamaha keyboards</p>
             <h1 id="sb-title">Your chords.<br/><em>A full band.</em></h1>
-            <p className="sb-lead">SmartBridge turns the chords you play into a full arrangement with bass, drums, guitar and harmonies. Take every part into Cubase as editable MIDI.</p>
-            <div className="sb-actions">
-              <button className="sb-btn sb-primary" aria-label="Watch demo of the Rumba Flamenco arrangement" onClick={() => setMedia(processVideo)}>
-                <Play size={17} fill="currentColor" />Watch demo
-              </button>
-              <a className="sb-btn sb-secondary" href="#workflow">Explore features</a>
-            </div>
+            <p className="sb-lead">Start with a Yamaha style and your own chords. Arrange the band, develop a melody and take the whole song into Cubase with SmartBridge Desktop.</p>
+            <ClipLink clip={superFunk} hero />
           </div>
-          <Listen suspended={!!media}/>
         </div>
       </section>
-
-      <aside className="sb-rig" aria-label="Yamaha keyboards"><div className="sb-wrap"><span>Works with</span>{KEYBOARDS.map(model => <strong key={model}>{model}</strong>)}</div></aside>
-      <Workflow show={setMedia} />
-      <Recordings play={setMedia} />
-      <ArrangerPreview />
-      <Community />
-
-      <section className="sb-download sb-block" id="download" aria-labelledby="sb-download-title">
+      <TemplateStory />
+      <div className="sb-paper">
+        <div className="sb-wrap">{arranging.map(feature => <FeatureStory key={feature.label} feature={feature}/>)}</div>
+      </div>
+      <section className="sb-leads">
         <div className="sb-wrap">
-          <p className="sb-tag">SmartBridge Desktop</p>
-          <h2 id="sb-download-title">Try it with <em>your Yamaha.</em></h2>
-          <p>Choose the demo installer for your Mac or PC. For the private beta, request an invitation from Claudio.</p>
-          <div className="sb-actions">
-            <a className="sb-btn sb-primary" href={SITE.setupUrl} target="_blank" rel="noopener noreferrer">
-              <Download size={18}/>Download installers
-            </a>
-            <a className="sb-btn sb-secondary" href="/beta">Request beta access</a>
+          <div className="sb-description">
+            <p className="sb-label">{twoLeads.label}</p>
+            <h2>{twoLeads.title} <em>{twoLeads.accent}</em></h2>
+            <p className="sb-copy">{twoLeads.copy}</p>
+            <ClipLink clip={twoLeads.clip} />
           </div>
-          <p className="sb-platforms">macOS on Apple silicon · Windows x64 · Standalone &amp; VST3</p>
         </div>
       </section>
-      {media && <Viewer item={media} close={() => setMedia(null)} />}
+      <div className="sb-wrap">{production.map(feature => <FeatureStory key={feature.label} feature={feature}/>)}</div>
+      <section className="sb-download">
+        <div className="sb-wrap">
+          <div>
+            <h2>SmartBridge <em>Desktop</em></h2>
+            <p>Standalone and VST3 for macOS on Apple silicon and Windows x64.</p>
+          </div>
+          <a className="sb-btn sb-primary" href={SITE.setupUrl}><Download size={18}/>Download current release</a>
+        </div>
+      </section>
     </div>
   )
 }

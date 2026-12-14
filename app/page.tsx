@@ -3,9 +3,9 @@ import { StudioHome } from "@/components/studio/home"
 import { SITE } from "@/lib/site"
 import "./studio.css"
 
-const title = "SmartBridge — Songwriting for Yamaha keyboards"
-const description = "Hear a keyboard part become a full band. Arrange your own chords, add vocals and solos, and take editable MIDI into Cubase with SmartBridge Desktop."
-const image = { url: "/og-desktop.png", width: 1200, height: 630, alt: "SmartBridge Desktop" }
+const title = "SmartBridge Desktop — Songwriting for Yamaha keyboards"
+const description = "Explore SmartBridge Desktop’s latest songwriting features, from 70 song templates and section-by-section arranging to vocal harmonies, instrumental solos and full-song MIDI for Cubase."
+const image = { url: "/studio/keyboard.webp", width: 1914, height: 822, alt: "A musician playing a keyboard in the studio" }
 
 export const metadata: Metadata = {
   title: { absolute: title },
